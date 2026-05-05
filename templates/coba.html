@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SAKU - Sentra Akuakultur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+                    colors: {
+                        'saku-dark': '#1F3A5F',
+                        'saku-bg': '#F0F4F9',
+                        'saku-active': '#D3E3FD',
+                        'badge-gold': '#F3E3B1',
+                        'badge-text': '#755C24',
+                    },
+                },
+            },
+        };
+    </script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        const placeholderConfig = { apiKey: "dummy", authDomain: "dummy", projectId: "dummy" };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : placeholderConfig;
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        window.auth = auth;
+        window.handleLogout = async () => {
+            await signOut(auth);
+            window.location.href = '/login';
+        };
+        window.onload = () => {
+            const loadingScreen = document.getElementById('loading-screen');
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    updateUIState(user);
+                    loadingScreen.style.opacity = '0';
+                    setTimeout(() => { loadingScreen.style.display = 'none'; }, 500);
+                } else {
+                    signInAnonymously(auth).catch((error) => {
+                        console.warn("Login Guest Gagal (Mungkin di Live Server):", error);
+                        updateUIState({ isAnonymous: true });
+                        loadingScreen.style.opacity = '0';
+                        setTimeout(() => { loadingScreen.style.display = 'none'; }, 500);
+                    });
+                }
+            });
+        };
+        function updateUIState(user) {
+            const sidebarGuest = document.getElementById('sidebar-guest');
+            const sidebarMember = document.getElementById('sidebar-member');
+            const userProfileName = document.getElementById('user-profile-name');
+            const headerActions = document.getElementById('header-actions');
+            const btnDaftarHeader = document.getElementById('btn-daftar-header');
+            if (!document.getElementById('userInput')) return;
+            if (!user.isAnonymous) {
+                document.getElementById('userInput').disabled = false;
+                document.getElementById('guest-limit-alert').classList.add('hidden');
+            }
+            if (user.isAnonymous) {
+                sidebarGuest.classList.remove('hidden');
+                sidebarMember.classList.add('hidden');
+                headerActions.classList.add('hidden');
+                btnDaftarHeader.classList.remove('hidden');
+                userProfileName.textContent = "Guest User";
+            } else {
+                sidebarGuest.classList.add('hidden');
+                sidebarMember.classList.remove('hidden');
+                headerActions.classList.remove('hidden');
+                btnDaftarHeader.classList.add('hidden');
+                userProfileName.textContent = user.email ? user.email.split('@')[0] : "Member SAKU";
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Responsive sidebar width */
+        @media (max-width: 767px) {
+            #main-sidebar {
+                width: 280px;
+            }
+        }
+    </style>
+</head>
+<body class="font-poppins h-screen flex overflow-hidden bg-saku-bg">
+    <!-- Loading Screen -->
+    <div id="loading-screen"
+        class="fixed inset-0 bg-saku-dark flex flex-col items-center justify-center z-50 transition-opacity duration-500">
+        <div class="text-white text-3xl md:text-4xl font-bold tracking-widest">SAKU</div>
+        <div class="text-blue-200 mt-2 text-xs md:text-sm animate-pulse">Memuat antarmuka...</div>
+    </div>
+    <!-- OVERLAY MOBILE -->
+    <div id="mobile-overlay" onclick="toggleSidebar()"
+        class="fixed inset-0 bg-black/50 z-30 hidden transition-opacity md:hidden"></div>
+    <!-- SIDEBAR (KIRI) -->
+    <aside id="main-sidebar"
+        class="fixed inset-y-0 left-0 z-40 bg-saku-dark text-white flex flex-col justify-between shadow-xl transition-all duration-300 transform -translate-x-full md:translate-x-0 md:static md:w-72 whitespace-nowrap overflow-hidden">
+        <div class="p-4 md:p-6">
+            <!-- Logo & Close -->
+            <div class="flex items-center justify-between mb-8 md:mb-10">
+                <div class="flex items-center gap-2 md:gap-3">
+                    <img src="/static/images/logo1.png" alt="Logo"
+                        class="w-8 h-8 md:w-10 md:h-10 object-contain bg-white rounded-full p-1"
+                        onerror="this.style.display='none'; this.parentElement.innerText='SAKU'">
+                    <span class="font-bold text-lg md:text-xl tracking-wide">SAKU AI</span>
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-xl md:text-2xl"></i>
+                </button>
+            </div>
+            <div class="flex flex-col gap-3 md:gap-4">
+                <button onclick="location.reload()"
+                    class="flex items-center gap-2 md:gap-3 text-gray-300 hover:text-white transition group text-sm md:text-base">
+                    <i
+                        class="fa-regular fa-pen-to-square text-lg md:text-xl w-5 md:w-6 text-center group-hover:text-blue-300"></i>
+                    <span class="font-medium">Percakapan Baru</span>
+                </button>
+                <button
+                    class="flex items-center gap-2 md:gap-3 text-gray-300 hover:text-white transition group text-sm md:text-base">
+                    <i
+                        class="fa-solid fa-magnifying-glass text-lg md:text-xl w-5 md:w-6 text-center group-hover:text-blue-300"></i>
+                    <span class="font-medium">Riwayat Chat</span>
+                </button>
+            </div>
+            <div id="sidebar-member" class="mt-8 md:mt-10 hidden">
+                <h3 class="text-gray-400 text-[10px] md:text-xs uppercase font-semibold mb-3 md:mb-4">Terbaru</h3>
+                <div class="flex flex-col gap-2">
+                    <div
+                        class="bg-saku-active text-saku-dark px-3 md:px-4 py-2 md:py-2.5 rounded-lg flex justify-between items-center cursor-pointer">
+                        <span class="text-xs md:text-sm font-medium truncate w-32 md:w-40">Dosis Pakan Udang</span>
+                        <i class="fa-solid fa-ellipsis-vertical text-gray-500 text-sm"></i>
+                    </div>
+                    <div
+                        class="text-gray-300 hover:bg-white/10 px-3 md:px-4 py-2 md:py-2.5 rounded-lg flex justify-between items-center cursor-pointer transition">
+                        <span class="text-xs md:text-sm font-medium truncate w-32 md:w-40">Identifikasi Penyakit
+                            WSS</span>
+                    </div>
+                </div>
+            </div>
+            <div id="sidebar-guest" class="mt-8 md:mt-10 p-3 md:p-4 bg-white/10 rounded-xl hidden">
+                <p class="text-[11px] md:text-xs text-gray-300 mb-3 leading-relaxed">Login untuk menyimpan riwayat
+                    percakapan Anda.</p>
+                <a href="/login"
+                    class="block text-center bg-white text-saku-dark py-2 rounded-lg text-xs md:text-sm font-bold hover:bg-gray-100 transition">
+                    Masuk / Daftar
+                </a>
+            </div>
+        </div>
+        <div class="p-4 md:p-6 border-t border-white/10">
+            <div class="flex items-center gap-2 md:gap-3">
+                <div
+                    class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white text-saku-dark flex items-center justify-center font-bold text-sm md:text-lg">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p id="user-profile-name" class="text-xs md:text-sm font-medium truncate">Memuat...</p>
+                    <button onclick="handleLogout()"
+                        class="text-[10px] md:text-xs text-gray-400 hover:text-white transition">Log out</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+    <!-- MAIN CONTENT (KANAN) -->
+    <main class="flex-1 flex flex-col h-full relative min-w-0">
+        <header
+            class="h-14 md:h-20 px-4 md:px-8 flex items-center justify-between border-b border-gray-200 bg-white/50 backdrop-blur-sm">
+            <div class="flex items-center gap-2 md:gap-4">
+                <button onclick="toggleSidebar()"
+                    class="text-saku-dark p-1.5 md:p-2 rounded-lg hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-bars text-lg md:text-2xl"></i>
+                </button>
+                <h1 class="text-xl md:text-3xl font-bold text-saku-dark tracking-tight">SAKU</h1>
+            </div>
+            <div class="flex items-center gap-2 md:gap-3">
+                <a id="btn-daftar-header" href="/login"
+                    class="hidden bg-saku-dark text-white px-3 py-1.5 md:px-5 md:py-2 rounded-full text-xs md:text-sm font-semibold hover:bg-blue-900 transition shadow-md">
+                    Daftar
+                </a>
+                <div id="header-actions" class="hidden flex items-center gap-2 md:gap-4 text-gray-600">
+                    <button onclick="alert('Bagikan')" class="hover:text-saku-dark transition p-1.5 md:p-0"
+                        title="Bagikan">
+                        <i class="fa-solid fa-arrow-up-from-bracket text-base md:text-xl"></i>
+                    </button>
+                    <button onclick="clearChatUI()" class="hover:text-red-600 transition p-1.5 md:p-0" title="Hapus">
+                        <i class="fa-solid fa-trash text-base md:text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <!-- CHAT CONTAINER -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto px-3 md:px-32 pb-32 md:pb-40 pt-3 md:pt-4 no-scrollbar">
+            <!-- WELCOME SCREEN -->
+            <div id="welcome-screen"
+                class="h-full flex flex-col items-center justify-center -mt-10 md:-mt-20 transition-opacity duration-300 px-4">
+                <h2 class="text-2xl md:text-4xl font-bold text-saku-dark mb-6 md:mb-10 text-center leading-tight">
+                    Halo. Ada yang bisa saya bantu?
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 w-full max-w-4xl">
+                    <!-- Card 1 -->
+                    <button onclick="sendQuickMessage('Bagaimana cara mengendalikan pH & Amonia?')"
+                        class="bg-white p-4 md:p-5 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md border border-transparent hover:border-blue-200 text-left transition group h-full">
+                        <div class="flex justify-between items-start mb-2 md:mb-3">
+                            <div
+                                class="p-2 md:p-3 bg-blue-50 rounded-lg md:rounded-xl text-saku-dark group-hover:scale-110 transition">
+                                <i class="fa-solid fa-droplet text-base md:text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium">Bagaimana cara mengendalikan pH &
+                            Amonia?</p>
+                    </button>
+                    <!-- Card 2 -->
+                    <button onclick="sendQuickMessage('Jadwal dan dosis pakan per hari')"
+                        class="bg-white p-4 md:p-5 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md border border-transparent hover:border-blue-200 text-left transition group h-full">
+                        <div class="flex justify-between items-start mb-2 md:mb-3">
+                            <div
+                                class="p-2 md:p-3 bg-yellow-50 rounded-lg md:rounded-xl text-yellow-600 group-hover:scale-110 transition">
+                                <i class="fa-solid fa-bowl-rice text-base md:text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium">Jadwal dan dosis pakan per hari</p>
+                    </button>
+                    <!-- Card 3 -->
+                    <button onclick="sendQuickMessage('Apa yang perlu disiapkan sebelum penebaran?')"
+                        class="bg-white p-4 md:p-5 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md border border-transparent hover:border-blue-200 text-left transition group h-full">
+                        <div class="flex justify-between items-start mb-2 md:mb-3">
+                            <div
+                                class="p-2 md:p-3 bg-yellow-50 rounded-lg md:rounded-xl text-yellow-600 group-hover:scale-110 transition">
+                                <i class="fa-solid fa-list-check text-base md:text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium">Apa yang perlu disiapkan sebelum
+                            penebaran?</p>
+                    </button>
+                    <!-- Card 4 -->
+                    <button onclick="sendQuickMessage('Gejala udang sakit White Spot?')"
+                        class="bg-white p-4 md:p-5 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md border border-transparent hover:border-blue-200 text-left transition group h-full">
+                        <div class="flex justify-between items-start mb-2 md:mb-3">
+                            <div
+                                class="p-2 md:p-3 bg-blue-50 rounded-lg md:rounded-xl text-saku-dark group-hover:scale-110 transition">
+                                <i class="fa-solid fa-virus text-base md:text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium">Gejala udang sakit White Spot?</p>
+                    </button>
+                </div>
+            </div>
+            <div id="messages-list" class="flex flex-col gap-4 md:gap-8"></div>
+        </div>
+        <!-- INPUT AREA -->
+        <div
+            class="absolute bottom-0 left-0 right-0 px-3 md:px-32 py-4 md:py-8 bg-gradient-to-t from-saku-bg via-saku-bg to-transparent">
+            <div id="guest-limit-alert"
+                class="hidden mb-3 md:mb-4 mx-auto max-w-3xl bg-red-50 border border-red-200 text-red-700 px-3 py-2.5 md:px-4 md:py-3 rounded-lg md:rounded-xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-0 animate-bounce">
+                <span class="text-xs md:text-sm font-medium">Kuota Guest habis (3/3).</span>
+                <a href="/login"
+                    class="bg-red-600 text-white px-3 py-1.5 md:px-4 rounded-lg text-xs font-bold hover:bg-red-700 self-end md:self-auto">Login</a>
+            </div>
+            <div
+                class="max-w-4xl mx-auto bg-white rounded-2xl md:rounded-full shadow-lg border border-gray-200 flex items-center p-1.5 pl-4 md:p-2 md:pl-6 transition-all focus-within:shadow-xl focus-within:border-saku-dark/30">
+                <input type="text" id="userInput" placeholder="Ketik pertanyaan..."
+                    class="flex-grow bg-transparent outline-none text-gray-700 placeholder-gray-400 py-2 md:py-3 text-sm md:text-base"
+                    onkeypress="if(event.key === 'Enter') sendMessage()">
+                <div class="flex items-center gap-1 md:gap-2 pr-1 md:pr-2">
+                    <button
+                        class="p-2 md:p-3 text-gray-400 hover:text-saku-dark transition rounded-full hover:bg-gray-100">
+                        <i class="fa-solid fa-microphone text-base md:text-lg"></i>
+                    </button>
+                    <button onclick="sendMessage()" id="sendBtn"
+                        class="p-2 md:p-3 bg-saku-dark text-white rounded-full hover:bg-blue-900 transition transform hover:scale-105 shadow-md">
+                        <i class="fa-solid fa-paper-plane text-xs md:text-sm"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="text-center mt-2 md:mt-3">
+                <p class="text-[9px] md:text-[10px] text-gray-400">SAKU AI dapat membuat kesalahan. Mohon verifikasi
+                    informasi penting.</p>
+            </div>
+        </div>
+    </main>
+    <script>
+        const messagesList = document.getElementById('messages-list');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const userInput = document.getElementById('userInput');
+        const guestAlert = document.getElementById('guest-limit-alert');
+        const sidebar = document.getElementById('main-sidebar');
+        const overlay = document.getElementById('mobile-overlay');
+        const GUEST_LIMIT = 3;
+        function toggleSidebar() {
+            const isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                if (sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.remove('-translate-x-full');
+                    overlay.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            } else {
+                if (sidebar.classList.contains('md:w-72')) {
+                    sidebar.classList.remove('md:w-72');
+                    sidebar.classList.add('md:w-0');
+                } else {
+                    sidebar.classList.remove('md:w-0');
+                    sidebar.classList.add('md:w-72');
+                }
+            }
+        }
+        function sendQuickMessage(text) {
+            userInput.value = text;
+            sendMessage();
+        }
+        function clearChatUI() {
+            messagesList.innerHTML = '';
+            welcomeScreen.classList.remove('hidden');
+        }
+        function appendMessage(text, isUser, metadata = {}) {
+            welcomeScreen.classList.add('hidden');
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex w-full ${isUser ? 'justify-end' : 'justify-start'}`;
+            let content = '';
+            if (isUser) {
+                content = `
+                    <div class="bg-saku-dark text-white px-4 py-3 md:px-6 md:py-4 rounded-2xl md:rounded-3xl rounded-tr-none max-w-[85%] md:max-w-[80%] shadow-sm text-xs md:text-sm leading-relaxed break-words">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                let badges = '';
+                if (!isUser) {
+                    badges = `
+                        <div class="flex flex-wrap gap-1.5 md:gap-2 mt-3 md:mt-4">
+                            <span class="text-[10px] md:text-xs bg-badge-gold text-badge-text px-2 md:px-3 py-0.5 md:py-1 rounded-md font-semibold">${metadata.intent || 'General'}</span>
+                            <span class="text-[10px] md:text-xs bg-badge-gold text-badge-text px-2 md:px-3 py-0.5 md:py-1 rounded-md font-semibold">${metadata.similarity ? (metadata.similarity * 100).toFixed(0) + '%' : 'N/A'}</span>
+                            <span class="text-[10px] md:text-xs bg-badge-gold text-badge-text px-2 md:px-3 py-0.5 md:py-1 rounded-md font-semibold">${metadata.source || 'AI'}</span>
+                        </div>
+                    `;
+                }
+                content = `
+                    <div class="bg-white text-gray-800 px-4 py-3 md:px-6 md:py-5 rounded-2xl md:rounded-3xl rounded-tl-none max-w-[90%] md:max-w-[85%] shadow-sm border border-gray-100">
+                        <p class="text-xs md:text-sm leading-relaxed text-gray-700">${text}</p>
+                        ${badges}
+                    </div>
+                `;
+            }
+            wrapper.innerHTML = content;
+            messagesList.appendChild(wrapper);
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+            // Auto-close sidebar on mobile after sending message
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            const user = window.auth.currentUser;
+            if (user && user.isAnonymous) {
+                let count = parseInt(localStorage.getItem('guestMsgCount') || '0');
+                if (count >= GUEST_LIMIT) {
+                    guestAlert.classList.remove('hidden');
+                    userInput.disabled = true;
+                    return;
+                }
+                count++;
+                localStorage.setItem('guestMsgCount', count);
+            }
+            userInput.value = '';
+            appendMessage(text, true);
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-bubble';
+            loadingDiv.className = 'flex justify-start w-full';
+            loadingDiv.innerHTML = `<div class="bg-white px-4 py-3 md:px-6 md:py-4 rounded-2xl md:rounded-3xl rounded-tl-none shadow-sm border border-gray-100 flex items-center gap-2"><div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div><div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-75"></div><div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-150"></div></div>`;
+            messagesList.appendChild(loadingDiv);
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text })
+                });
+                const data = await response.json();
+                document.getElementById('loading-bubble').remove();
+                appendMessage(data.best_answer, false, { intent: data.intent, similarity: data.similarity, source: data.source });
+            } catch (e) {
+                document.getElementById('loading-bubble').remove();
+                appendMessage("Maaf, koneksi terputus.", false);
+            }
+        }
+    </script>
+</body>
+</html>

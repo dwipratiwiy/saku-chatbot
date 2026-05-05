@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Buat Akun Baru - SAKU</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        poppins: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        'saku-blue': '#11366A',
+                        'saku-border': '#898989',
+                        'saku-grad-end': '#B8C5DA',
+                        'saku-dark': '#1F3A5F',
+                    },
+                    borderRadius: {
+                        '5xl': '3.125rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi untuk card */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        /* Modal animation */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-backdrop {
+            animation: fadeIn 0.3s ease-out;
+        }
+        .modal-content {
+            animation: scaleIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="font-poppins bg-white">
+    <div class="relative min-h-screen w-full flex overflow-hidden">
+        <!-- Background Image -->
+        <div class="absolute inset-0 bg-cover bg-center"
+            style="background-image: url('/static/images/background.png');"></div>
+        <!-- Overlay -->
+        <div class="absolute inset-0 bg-white/30 backdrop-blur-sm"></div>
+        <!-- KIRI: Ilustrasi (Desktop Only) -->
+        <div class="w-1/2 hidden lg:flex flex-col justify-center items-center text-center p-8 z-10 relative">
+            <div class="absolute top-8 md:top-12 left-8 md:left-12 flex items-center space-x-2">
+                <img src="/static/images/logo1.png" alt="SAKU Shrimp" class="w-12 md:w-[60px]">
+                <h1 class="text-xl md:text-2xl font-bold text-saku-blue tracking-widest">SAKU</h1>
+            </div>
+            <div class="w-full max-w-[300px] md:max-w-[400px] h-auto mb-6">
+                <img src="/static/images/logo1.png" class="w-48 md:w-64 mx-auto opacity-80">
+            </div>
+            <div>
+                <h2 class="text-saku-blue text-2xl md:text-[35px] font-semibold leading-tight">SENTRA AKUAKULTUR</h2>
+                <p class="text-saku-blue text-base md:text-[20px] font-medium mt-2 leading-tight">Teknisi AI Pribadi
+                    Anda untuk Panen Pasti</p>
+            </div>
+        </div>
+        <!-- KANAN: Form Register (Responsive) -->
+        <div class="w-full lg:w-1/2 flex justify-center items-center z-10 p-4 md:p-8">
+            <div
+                class="w-full max-w-[95%] sm:max-w-md lg:max-w-[606px] h-auto bg-white/80 backdrop-blur-md border-2 border-saku-border/30 rounded-2xl md:rounded-3xl p-6 md:p-12 flex flex-col items-center shadow-2xl animate-slide-up">
+                <!-- Mobile Logo (Only visible on mobile) -->
+                <div class="lg:hidden flex items-center gap-2 mb-6">
+                    <img src="/static/images/logo1.png" alt="SAKU" class="w-12 h-12">
+                    <div class="flex flex-col">
+                        <h1 class="text-saku-blue text-xl font-bold tracking-wider">SAKU</h1>
+                        <p class="text-[10px] text-saku-blue opacity-80">Sentra Akuakultur</p>
+                    </div>
+                </div>
+                <h1 class="text-saku-blue text-2xl md:text-[40px] font-semibold leading-tight">Buat Akun Baru</h1>
+                <hr class="w-full max-w-[550px] border-t-2 border-[#383A57]/20 my-4 md:my-6">
+                <form id="register-form" class="w-full max-w-[509px] space-y-3 md:space-y-5">
+                    <!-- Nama Lengkap -->
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-saku-blue/50">
+                            <i class="fa-solid fa-user text-base md:text-lg"></i>
+                        </div>
+                        <input type="text" name="display_name" placeholder="Nama Lengkap" required
+                            class="w-full h-12 md:h-[64px] bg-white/50 border border-saku-blue rounded-xl md:rounded-2xl pl-12 md:pl-14 pr-4 md:pr-5 text-sm md:text-lg placeholder:text-saku-blue/50 focus:outline-none focus:ring-2 focus:ring-saku-blue transition">
+                    </div>
+                    <!-- Nomor Telepon -->
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-saku-blue/50">
+                            <i class="fa-solid fa-phone text-base md:text-lg"></i>
+                        </div>
+                        <input type="tel" name="phone_number" placeholder="Nomor Telepon (08...)" required
+                            class="w-full h-12 md:h-16 bg-white/50 border border-saku-blue rounded-xl md:rounded-2xl pl-12 md:pl-14 pr-4 md:pr-5 text-sm md:text-lg placeholder:text-saku-blue/50 focus:outline-none focus:ring-2 focus:ring-saku-blue transition">
+                    </div>
+                    <!-- Password -->
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-saku-blue/50">
+                            <i class="fa-solid fa-lock text-base md:text-lg"></i>
+                        </div>
+                        <input type="password" name="password" id="password-input" placeholder="Kata Sandi" required
+                            class="w-full h-12 md:h-16 bg-white/50 border border-saku-blue rounded-xl md:rounded-2xl pl-12 md:pl-14 pr-12 md:pr-14 text-sm md:text-lg placeholder:text-saku-blue/50 focus:outline-none focus:ring-2 focus:ring-saku-blue transition">
+                        <button type="button" onclick="togglePassword('password-input', 'eye-icon-1')"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-saku-blue/50 hover:text-saku-blue transition">
+                            <i class="fa-solid fa-eye text-base md:text-lg" id="eye-icon-1"></i>
+                        </button>
+                    </div>
+                    <!-- Konfirmasi Password -->
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-saku-blue/50">
+                            <i class="fa-solid fa-lock text-base md:text-lg"></i>
+                        </div>
+                        <input type="password" name="password_confirmation" id="password-confirm-input"
+                            placeholder="Konfirmasi Kata Sandi" required
+                            class="w-full h-12 md:h-16 bg-white/50 border border-saku-blue rounded-xl md:rounded-2xl pl-12 md:pl-14 pr-12 md:pr-14 text-sm md:text-lg placeholder:text-saku-blue/50 focus:outline-none focus:ring-2 focus:ring-saku-blue transition">
+                        <button type="button" onclick="togglePassword('password-confirm-input', 'eye-icon-2')"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-saku-blue/50 hover:text-saku-blue transition">
+                            <i class="fa-solid fa-eye text-base md:text-lg" id="eye-icon-2"></i>
+                        </button>
+                    </div>
+                    <!-- Submit Button -->
+                    <button type="submit"
+                        class="w-full h-12 md:h-[68px] bg-gradient-to-r from-saku-blue to-saku-grad-end text-white rounded-xl md:rounded-2xl text-base md:text-[25px] font-medium !mt-6 md:!mt-8 transition hover:shadow-lg hover:scale-[1.01] active:scale-95 flex items-center justify-center">
+                        <span id="btn-text">DAFTAR</span>
+                        <i class="fa-solid fa-circle-notch fa-spin ml-2 hidden" id="loading-icon"></i>
+                    </button>
+                </form>
+                <!-- Error Message -->
+                <p id="error-message"
+                    class="text-red-600 mt-3 md:mt-4 font-semibold text-center text-xs md:text-sm min-h-[16px] md:min-h-[20px]">
+                </p>
+                <!-- Login Link -->
+                <div class="mt-4 md:mt-6 text-center">
+                    <a href="/login"
+                        class="text-saku-blue text-sm md:text-base font-medium hover:underline transition inline-flex items-center gap-1">
+                        Sudah punya akun? <span class="font-bold">Masuk</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modal Sukses (Responsive) -->
+    <div id="success-modal"
+        class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-backdrop">
+        <div
+            class="bg-white rounded-xl md:rounded-2xl shadow-xl p-6 md:p-8 text-center max-w-[90%] sm:max-w-md w-full flex flex-col items-center modal-content">
+            <div
+                class="w-16 h-16 md:w-20 md:h-20 bg-green-500 rounded-full flex items-center justify-center mb-4 shadow-lg">
+                <i class="fa-solid fa-check text-white text-2xl md:text-4xl"></i>
+            </div>
+            <h2 class="text-xl md:text-2xl font-bold text-saku-blue">Pendaftaran Berhasil!</h2>
+            <p class="text-gray-600 text-sm md:text-base mt-2 leading-relaxed">Akun Anda telah berhasil dibuat. Silakan
+                masuk untuk melanjutkan.</p>
+            <a href="/login-telp"
+                class="w-full mt-5 md:mt-6 bg-saku-blue text-white py-2.5 md:py-3 rounded-lg text-base md:text-lg font-semibold transition hover:opacity-90 shadow-md inline-block">
+                Masuk Sekarang
+            </a>
+        </div>
+    </div>
+    <script>
+        const registerForm = document.getElementById('register-form');
+        const successModal = document.getElementById('success-modal');
+        const errorMessageElement = document.getElementById('error-message');
+        const btnText = document.getElementById('btn-text');
+        const loadingIcon = document.getElementById('loading-icon');
+        // Toggle password visibility
+        function togglePassword(inputId, iconId) {
+            const passwordInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+        registerForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            // Validate password match
+            const password = document.getElementById('password-input').value;
+            const passwordConfirm = document.getElementById('password-confirm-input').value;
+            if (password !== passwordConfirm) {
+                errorMessageElement.textContent = 'Password dan konfirmasi password tidak cocok!';
+                return;
+            }
+            // Show loading state
+            btnText.textContent = 'Memproses...';
+            loadingIcon.classList.remove('hidden');
+            errorMessageElement.textContent = '';
+            registerForm.querySelector('button[type="submit"]').disabled = true;
+            const formData = new FormData(registerForm);
+            const backendUrl = '/register';
+            try {
+                const response = await fetch(backendUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (result.success) {
+                    successModal.classList.remove('hidden');
+                    errorMessageElement.textContent = '';
+                    registerForm.reset();
+                } else {
+                    errorMessageElement.textContent = result.message || 'Terjadi kesalahan. Silakan coba lagi.';
+                    btnText.textContent = 'DAFTAR';
+                    loadingIcon.classList.add('hidden');
+                    registerForm.querySelector('button[type="submit"]').disabled = false;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                errorMessageElement.textContent = 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
+                btnText.textContent = 'DAFTAR';
+                loadingIcon.classList.add('hidden');
+                registerForm.querySelector('button[type="submit"]').disabled = false;
+            }
+        });
+        // Close modal on backdrop click
+        successModal.addEventListener('click', function (e) {
+            if (e.target === successModal) {
+                successModal.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Login - SAKU</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+     <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        
+        // Baca Config
+        const placeholderConfig = { apiKey: "dummy", authDomain: "dummy", projectId: "dummy" };
+        const configString = '{{ __firebase_config | safe }}';
+        
+        let firebaseConfig = placeholderConfig;
+        try {
+            if (configString.includes("apiKey") && !configString.includes("dummy")) {
+                firebaseConfig = JSON.parse(configString);
+            }
+        } catch(e) {}
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        let authCheckCompleted = false;
+
+        onAuthStateChanged(auth, (user) => {
+            if (!authCheckCompleted) {
+                setTimeout(() => {
+                    const overlay = document.getElementById('loading-overlay');
+                    if (overlay) overlay.classList.add('hidden');
+                    authCheckCompleted = true;
+                }, 500);
+            }
+            if (user && user.email) {
+                const userProfile = {
+                    uid: user.uid,
+                    name: user.displayName || user.email.split('@')[0],
+                    email: user.email,
+                    photo: user.photoURL
+                };
+                localStorage.setItem('saku_user_profile', JSON.stringify(userProfile));
+                localStorage.removeItem('guestMsgCount'); 
+                window.location.href = '/chat';
+            }
+        });
+
+        window.handleCredentialResponse = async (response) => {
+            try {
+                document.getElementById('error-message').style.color = "blue";
+                document.getElementById('error-message').textContent = "Sedang memproses login...";
+                
+                const credential = GoogleAuthProvider.credential(response.credential);
+                const result = await signInWithCredential(auth, credential);
+                const user = result.user;
+                
+                const userProfile = {
+                    uid: user.uid,
+                    name: user.displayName,
+                    email: user.email,
+                    photo: user.photoURL
+                };
+                localStorage.setItem('saku_user_profile', JSON.stringify(userProfile));
+                localStorage.removeItem('guestMsgCount'); 
+                
+                // MUNCULKAN POP-UP TENGAH (TIDAK PAKAI ALERT LAGI)
+                const popup = document.getElementById('success-popup');
+                document.getElementById('popup-name').textContent = "Selamat datang, " + user.displayName;
+                popup.classList.remove('hidden');
+                
+                // Beri jeda 2 detik agar user melihat animasi, lalu pindah halaman
+                setTimeout(() => {
+                    window.location.href = '/chat';
+                }, 2000);
+                
+            } catch (error) {
+                console.error(error);
+                document.getElementById('error-message').style.color = "red";
+                document.getElementById('error-message').textContent = "Gagal login Google: " + error.message;
+            }
+        };
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+                    colors: {
+                        'saku-blue': '#11366A',
+                        'saku-card': '#EDF1FD',
+                        'saku-yellow': '#EEB654',
+                        'saku-dark': '#1F3A5F'
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-up { animation: slideUp 0.5s ease-out; }
+        .g_id_signin { display: flex; justify-content: center; }
+        .bg-pattern { background-image: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.05) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.05) 0%, transparent 50%); }
+        @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="font-poppins bg-saku-blue bg-pattern relative min-h-screen w-full overflow-hidden flex justify-center items-center p-4">
+    
+    <!-- POP-UP SUKSES LOGIN TENGAH LAYAR -->
+    <div id="success-popup" class="fixed inset-0 bg-saku-blue/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 flex flex-col items-center animate-pop-in max-w-sm w-full border-4 border-saku-card">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6 shadow-inner">
+                <i class="fa-solid fa-check text-4xl text-green-500"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-saku-blue mb-2">Login Berhasil!</h3>
+            <p id="popup-name" class="text-gray-600 font-medium text-center mb-6">Selamat datang</p>
+            <div class="w-8 h-8 border-4 border-saku-blue border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs text-gray-400 mt-4 font-medium">Mengarahkan ke obrolan...</p>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-saku-blue flex flex-col items-center justify-center z-50">
+        <div class="flex flex-col items-center">
+            <div class="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin mb-4"></div>
+            <div class="text-white text-sm md:text-lg font-semibold animate-pulse">Memuat Halaman Login...</div>
+        </div>
+    </div>
+    <div class="absolute inset-0 w-full h-full bg-cover bg-center opacity-20 pointer-events-none" style="background-image: url('/static/images/background.png');"></div>
+    
+    <div class="w-full max-w-[90%] sm:max-w-md bg-saku-card shadow-2xl rounded-2xl md:rounded-3xl flex flex-col items-center p-6 md:p-8 relative z-10 animate-slide-up">
+        <div class="flex items-center gap-2 md:gap-3 mb-6 md:mb-8">
+            <img src="/static/images/logo1.png" class="w-12 h-12 md:w-16 md:h-16 object-contain">
+            <div class="flex flex-col">
+                <h1 class="text-saku-blue text-xl md:text-2xl font-bold tracking-wider">SAKU</h1>
+                <p class="text-[10px] md:text-xs text-saku-blue opacity-80">Sentra Akuakultur</p>
+            </div>
+        </div>
+        <h2 class="text-lg md:text-xl font-bold text-saku-blue mb-4 md:mb-6">Masuk ke Akun Anda</h2>
+        
+        <div id="g_id_onload" data-client_id="123490459172-67q7r53lj0c61vab4gh465vmpi147nl9.apps.googleusercontent.com" data-callback="handleCredentialResponse" data-auto_prompt="false"></div>
+        <div class="g_id_signin w-full mb-4" data-type="standard" data-size="large" data-theme="outline" data-text="Masuk_dengan_Google" data-shape="rectangular" data-logo_alignment="left" data-width="100%"></div>
+        
+        <div class="w-full text-center border-b border-gray-300 leading-[0.1em] my-4 md:my-5"><span class="bg-saku-card px-3 text-gray-500 text-xs md:text-sm">atau</span></div>
+        <button onclick="window.location.href='/login-telp'" class="flex items-center justify-center gap-2 w-full h-11 md:h-12 bg-gradient-to-r from-saku-blue to-saku-dark text-white rounded-lg md:rounded-xl text-sm md:text-base font-medium mb-4 transition-all hover:shadow-lg active:scale-95 hover:from-saku-dark hover:to-saku-blue"><i class="fa-solid fa-phone text-sm"></i><span>Masuk dengan Nomor Telepon</span></button>
+        <p id="error-message" class="text-red-600 text-xs md:text-sm font-semibold mt-2 text-center min-h-[16px] md:min-h-[20px]"></p>
+        <p class="text-xs md:text-sm text-gray-600 mt-4 md:mt-6 text-center">Belum punya akun? <a href="/register" class="text-saku-blue font-bold cursor-pointer hover:underline transition">Buat Akun</a></p>
+        <div class="w-full mt-4 md:mt-6 pt-4 md:pt-6 border-t border-gray-300"><a href="/chat" class="block text-center text-xs md:text-sm text-gray-500 hover:text-saku-blue transition font-medium"><i class="fa-solid fa-arrow-right mr-1"></i>Lanjutkan sebagai Tamu (Limit 3 Pesan)</a></div>
+    </div>
+    <div class="absolute bottom-4 left-0 right-0 text-center md:hidden"><p class="text-white text-[10px] opacity-70">© 2026 SAKU - Sentra Akuakultur</p></div>
+</body>
+</html>

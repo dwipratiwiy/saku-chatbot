@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SAKU - Sentra Akuakultur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+            colors: {
+              'saku-dark': '#1F3A5F', 
+              'saku-bg': '#F0F4F9',   
+              'saku-active': '#D3E3FD', 
+              'badge-gold': '#E9D087',
+              'badge-text': '#5C4B18',
+              'card-yellow': '#F3E3B1', 
+              'card-blue': '#D3E3FD'
+            },
+            boxShadow: {
+                'custom': '0 4px 10px rgba(0, 0, 0, 0.1)',
+            }
+          },
+        },
+      };
+    </script>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        
+        const placeholderConfig = { apiKey: "dummy", authDomain: "dummy", projectId: "dummy" };
+        const configString = '{{ __firebase_config | safe }}';
+        let firebaseConfig = placeholderConfig;
+        try { if (configString.includes("apiKey") && !configString.includes("dummy")) firebaseConfig = JSON.parse(configString); } catch(e) {}
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        window.auth = auth;
+        
+        // --- LOGOUT LOGIC ---
+        window.handleLogout = () => {
+            const userJSON = localStorage.getItem('saku_user_profile');
+            if (userJSON) {
+                // Jika Member, munculkan pop-up konfirmasi
+                document.getElementById('logout-modal').classList.remove('hidden');
+            } else {
+                // Jika Guest, langsung arahkan ke login
+                window.location.href = '/login';
+            }
+        };
+
+        window.closeLogoutModal = () => {
+            document.getElementById('logout-modal').classList.add('hidden');
+        };
+
+        window.executeLogout = async () => {
+            const btnKeluar = document.querySelector('#logout-modal button.bg-red-600');
+            btnKeluar.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Keluar...';
+            btnKeluar.disabled = true;
+
+            localStorage.removeItem('saku_user_profile');
+            localStorage.removeItem('guestMsgCount'); 
+            window.currentSessionId = null; 
+            
+            try {
+                await signOut(auth);
+            } catch(e) { console.log(e); }
+            
+            window.location.href = '/login'; 
+        };
+
+        // --- FUNGSI UPDATE UI ---
+        function updateUIState(user) {
+            const isMember = user !== null;
+            
+            const sidebarGuest = document.getElementById('sidebar-guest');
+            const sidebarMember = document.getElementById('sidebar-member');
+            const userProfileName = document.getElementById('user-profile-name');
+            const headerActions = document.getElementById('header-actions');
+            const searchContainer = document.getElementById('search-container');
+            const input = document.getElementById('userInput');
+            const logoutBtn = document.getElementById('logout-btn');
+            const headerLoginBtn = document.getElementById('header-login-btn');
+            const limitAlert = document.getElementById('guest-limit-alert');
+            if (isMember) {
+                if(input) input.disabled = false;
+                if(limitAlert) limitAlert.classList.add('hidden');
+                if(sidebarGuest) sidebarGuest.classList.add('hidden');
+                if(sidebarMember) sidebarMember.classList.remove('hidden');
+                if(searchContainer) searchContainer.classList.remove('hidden');
+                if(headerActions) headerActions.classList.remove('hidden');
+                if(headerLoginBtn) headerLoginBtn.classList.add('hidden');
+                if(userProfileName) userProfileName.textContent = user.name || "Member SAKU";
+                if(logoutBtn) logoutBtn.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> Keluar';
+            } else {
+                if(sidebarGuest) sidebarGuest.classList.remove('hidden');
+                if(sidebarMember) sidebarMember.classList.add('hidden');
+                if(searchContainer) searchContainer.classList.add('hidden');
+                if(headerActions) headerActions.classList.add('hidden');
+                if(headerLoginBtn) headerLoginBtn.classList.remove('hidden');
+                if(userProfileName) userProfileName.textContent = "Pengguna Tamu";
+                if(logoutBtn) logoutBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk';
+            }
+        }
+        window.updateUIState = updateUIState;
+        function checkLocalLogin() {
+            const userJSON = localStorage.getItem('saku_user_profile');
+            if (userJSON) {
+                const user = JSON.parse(userJSON);
+                console.log("User terdeteksi dari LocalStorage:", user);
+                updateUIState(user);
+                if (window.loadSidebarSessions) {
+                    window.loadSidebarSessions(user.uid);
+                }
+                return true; 
+            }
+            return false;
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+            const isLoggedIn = checkLocalLogin();
+            if (!isLoggedIn) {
+                updateUIState(null);
+            }
+        });
+        onAuthStateChanged(auth, (firebaseUser) => {
+            const loadingScreen = document.getElementById('loading-screen');
+            const hasLocalUser = checkLocalLogin();
+            if (!hasLocalUser) {
+                updateUIState(null);
+                checkGuestLimitUI();
+                if (!firebaseUser) {
+                    signInAnonymously(auth).catch(console.warn);
+                }
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session');
+            if (sessionId) {
+                setTimeout(() => loadSession(sessionId), 500);
+            }
+            if (loadingScreen) {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => { loadingScreen.style.display = 'none'; }, 500);
+            }
+        });
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Markdown Styles - RESPONSIVE */
+        .prose p { margin-bottom: 0.8em; font-size: 0.875rem; }
+        .prose ul { list-style-type: disc; padding-left: 1.2em; margin-bottom: 0.8em; font-size: 0.875rem; }
+        .prose ol { list-style-type: decimal; padding-left: 1.2em; margin-bottom: 0.8em; font-size: 0.875rem; }
+        .prose strong { color: #1F3A5F; font-weight: 600; }
+        .prose table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            margin: 1em 0; 
+            font-size: 0.75rem;
+            display: block;
+            overflow-x: auto;
+        }
+        .prose th, .prose td { border: 1px solid #e5e7eb; padding: 6px 8px; }
+        .prose th { background-color: #f3f4f6; text-align: left; }
+        
+        @media (min-width: 768px) {
+            .prose p, .prose ul, .prose ol { font-size: 0.9375rem; }
+            .prose table { font-size: 0.875rem; }
+        }
+        
+        /* Dropdown Menu */
+        .menu-dropdown {
+            position: absolute; right: 0; top: 100%; width: 160px;
+            background: white; border-radius: 8px; 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            z-index: 60; display: none; border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+        .menu-dropdown button {
+            width: 100%; text-align: left; padding: 10px 14px; 
+            font-size: 13px; color: #4b5563; display: flex; 
+            align-items: center; gap: 10px; border: none; 
+            background: transparent; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .menu-dropdown button:hover { background: #f3f4f6; color: #1F3A5F; }
+        .menu-dropdown.show { display: block; animation: fadeIn 0.1s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Mobile Sidebar - FULL WIDTH */
+        @media (max-width: 767px) {
+            #main-sidebar {
+                width: 280px;
+            }
+        }
+    </style>
+</head>
+<body class="font-poppins h-screen flex overflow-hidden bg-saku-bg">
+    <div id="loading-screen" class="fixed inset-0 bg-saku-dark flex flex-col items-center justify-center z-[70] transition-opacity duration-500">
+        <div class="text-white text-3xl md:text-4xl font-bold tracking-widest">SAKU</div>
+        <div class="text-blue-200 mt-2 text-xs md:text-sm animate-pulse">Menyiapkan Asisten Anda...</div>
+    </div>
+    <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden transition-opacity md:hidden"></div>
+    <aside id="main-sidebar" class="fixed inset-y-0 left-0 z-40 bg-saku-dark text-white flex flex-col justify-between shadow-xl transition-all duration-300 transform -translate-x-full md:translate-x-0 md:static md:w-72 whitespace-nowrap overflow-hidden border-r border-white/5 group">
+        
+        <div class="p-4 flex-1 overflow-hidden flex flex-col" id="sidebar-content">
+            <div class="mb-6 md:mb-8 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="/static/images/logo1.png" alt="Logo" class="w-8 h-8 md:w-9 md:h-9 rounded-full bg-white object-contain p-1 flex-shrink-0">
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <button onclick="startNewChat()" class="w-full flex items-center gap-3 text-white p-2.5 md:p-3 rounded-xl transition mb-4 md:mb-6 bg-white/10 hover:bg-white/20 shadow-sm border border-white/5 text-sm md:text-base">
+                <i class="fa-regular fa-pen-to-square flex-shrink-0 text-sm"></i>
+                <span class="font-medium">Percakapan Baru</span>
+            </button>
+            
+            <div id="sidebar-member" class="hidden flex-1 overflow-y-auto no-scrollbar relative">
+                <h3 class="text-gray-400 text-[10px] md:text-xs uppercase font-semibold mb-3 sticky top-0 bg-saku-dark py-2 z-10">Riwayat Chat</h3>
+                
+                <div id="search-container" class="relative mb-4">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input 
+                        type="text" 
+                        id="search-input"
+                        oninput="filterSidebar(this.value)" 
+                        placeholder="Cari riwayat..." 
+                        class="w-full bg-black/20 border border-white/10 rounded-lg py-2 md:py-2.5 pl-9 md:pl-10 pr-3 text-xs md:text-sm text-white placeholder-gray-400 focus:outline-none focus:bg-black/30 focus:border-white/30 transition">
+                </div>
+                
+                <div id="session-list" class="flex flex-col gap-1 pb-4">
+                    <div class="text-xs text-gray-500 text-center mt-4">Memuat data...</div>
+                </div>
+            </div>
+            <div id="sidebar-guest" class="hidden p-3 md:p-4 bg-white/10 rounded-xl mt-auto border border-white/10">
+                <p class="text-[11px] md:text-xs text-gray-300 mb-3 leading-relaxed">Masuk sekarang untuk menyimpan riwayat chat dan akses tanpa batas.</p>
+                <a href="/login" class="block text-center bg-white text-saku-dark py-2 rounded-lg text-xs md:text-sm font-bold hover:bg-gray-100 transition shadow-md">Masuk / Daftar</a>
+            </div>
+        </div>
+        <div class="p-4 md:p-5 border-t border-white/10 bg-black/10" id="sidebar-footer">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 text-white flex items-center justify-center font-bold text-xs md:text-sm shadow-md flex-shrink-0"><i class="fa-solid fa-user"></i></div>
+                <div class="flex-1 min-w-0 overflow-hidden">
+                    <p id="user-profile-name" class="text-xs md:text-sm font-medium truncate text-white">Guest</p>
+                    <button onclick="handleLogout()" id="logout-btn" class="text-[10px] md:text-xs text-gray-400 hover:text-white transition flex items-center gap-1 mt-0.5"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+    <main class="flex-1 flex flex-col h-full relative min-w-0 transition-all duration-300">
+        <header class="h-14 md:h-16 px-3 md:px-12 flex items-center justify-between bg-white/50 backdrop-blur-sm relative z-30 sticky top-0 border-b border-gray-200">
+            <div class="flex items-center gap-2 md:gap-4">
+                <button onclick="toggleSidebar()" class="text-saku-dark p-1.5 md:p-2 rounded-lg hover:bg-gray-200 transition focus:outline-none">
+                    <i class="fa-solid fa-bars text-lg md:text-xl"></i>
+                </button>
+                <h1 class="text-lg md:text-2xl font-bold text-saku-dark tracking-tight">SAKU</h1>
+            </div>
+            
+            <div class="flex items-center gap-2 md:gap-3 text-gray-600">
+                <a id="header-login-btn" href="/login" class="hidden bg-saku-dark text-white text-xs md:text-sm font-medium py-1.5 px-3 md:py-2 md:px-4 rounded-lg hover:bg-blue-800 transition shadow-md">Masuk</a>
+                <div id="header-actions" class="hidden flex items-center gap-1 md:gap-2 text-gray-500">
+                    <button onclick="shareSession(window.currentSessionId)" class="p-1.5 md:p-2 hover:bg-gray-200 rounded-full transition text-sm md:text-base" title="Bagikan Chat Ini"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+                    <button onclick="deleteSession(window.currentSessionId)" class="p-1.5 md:p-2 hover:bg-red-100 hover:text-red-600 rounded-full transition text-sm md:text-base" title="Hapus Chat Ini">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <div id="chatContainer" class="flex-1 overflow-y-auto px-3 md:px-20 lg:px-48 pb-32 md:pb-40 pt-3 md:pt-4 no-scrollbar scroll-smooth relative z-0">
+            <div id="welcome-screen" class="h-full flex flex-col items-center justify-start pt-8 md:pt-24 transition-opacity duration-300">
+                <h2 class="text-xl md:text-4xl font-extrabold text-saku-dark mb-6 md:mb-10 tracking-tight text-center px-4">Ayo Mulai Konsultasi Tambak Anda!</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6 w-full max-w-4xl px-4 md:px-0">
+                    <button onclick="sendQuickMessage('Bagaimana cara mengendalikan pH dan Amonia?')" class="bg-white p-3 md:p-5 rounded-xl md:rounded-2xl shadow-custom hover:shadow-lg border border-gray-100 text-left transition group flex items-center">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-card-blue rounded-lg md:rounded-xl flex items-center justify-center flex-shrink-0 mr-3 md:mr-4">
+                            <i class="fa-solid fa-droplet text-base md:text-xl text-saku-dark"></i>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium group-hover:text-saku-dark">Bagaimana cara mengendalikan pH & Amonia?</p>
+                    </button>
+                    
+                    <button onclick="sendQuickMessage('Jadwal dan dosis pakan per hari')" class="bg-white p-3 md:p-5 rounded-xl md:rounded-2xl shadow-custom hover:shadow-lg border border-gray-100 text-left transition group flex items-center">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-card-yellow rounded-lg md:rounded-xl flex items-center justify-center flex-shrink-0 mr-3 md:mr-4">
+                            <i class="fa-solid fa-bowl-food text-base md:text-xl text-badge-text"></i>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium group-hover:text-saku-dark">Jadwal dan dosis pakan per hari</p>
+                    </button>
+                    <button onclick="sendQuickMessage('Apa yang perlu disiapkan sebelum penebaran?')" class="bg-white p-3 md:p-5 rounded-xl md:rounded-2xl shadow-custom hover:shadow-lg border border-gray-100 text-left transition group flex items-center">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-card-yellow rounded-lg md:rounded-xl flex items-center justify-center flex-shrink-0 mr-3 md:mr-4">
+                            <i class="fa-solid fa-tractor text-base md:text-xl text-badge-text"></i>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium group-hover:text-saku-dark">Apa yang perlu disiapkan sebelum penebaran?</p>
+                    </button>
+                    
+                    <button onclick="sendQuickMessage('Gejala udang sakit White Spot?')" class="bg-white p-3 md:p-5 rounded-xl md:rounded-2xl shadow-custom hover:shadow-lg border border-gray-100 text-left transition group flex items-center">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-saku-dark/90 rounded-lg md:rounded-xl flex items-center justify-center flex-shrink-0 mr-3 md:mr-4">
+                            <i class="fa-solid fa-stethoscope text-base md:text-xl text-white"></i>
+                        </div>
+                        <p class="text-xs md:text-sm text-gray-700 font-medium group-hover:text-saku-dark">Gejala udang sakit White Spot?</p>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="messages-list" class="flex flex-col gap-4 md:gap-6"></div>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 px-3 md:px-20 lg:px-48 py-4 md:py-6 bg-gradient-to-t from-saku-bg via-saku-bg to-transparent z-20">
+            
+            <div id="guest-limit-alert" class="hidden absolute bottom-full mb-3 md:mb-4 left-1/2 transform -translate-x-1/2 w-[95%] md:w-[60%] bg-red-50 border border-red-200 text-red-700 px-3 py-2.5 md:px-4 md:py-3 rounded-lg md:rounded-xl shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-0 transition-all duration-300 z-50">
+                <div class="flex items-center gap-2 md:gap-3">
+                    <i class="fa-solid fa-lock text-red-500 text-sm"></i>
+                    <span class="text-xs md:text-sm font-medium">Batas pesan gratis habis (3/3). Masuk untuk melanjutkan.</span>
+                </div>
+                <a href="/login" class="bg-red-600 text-white px-3 py-1.5 md:px-4 rounded-lg text-xs font-bold hover:bg-red-700 shadow-sm transition self-end md:self-auto">Masuk</a>
+            </div>
+            <div class="max-w-4xl mx-auto bg-white rounded-xl md:rounded-2xl shadow-xl border border-gray-200 flex items-center p-1.5 pl-3 md:p-2 md:pl-5 transition-all focus-within:ring-2 focus-within:ring-saku-dark/20 relative z-40">
+                <input type="text" id="userInput" placeholder="Ketik pertanyaan..." 
+                    class="flex-grow bg-transparent outline-none text-gray-700 placeholder-gray-400 py-2 md:py-3 text-sm md:text-base"
+                    autocomplete="off"
+                    onkeypress="if(event.key === 'Enter') sendMessage()">
+                
+                <div class="flex items-center gap-1 pr-0.5 md:pr-1">
+                    <button onclick="sendMessage()" id="sendBtn" class="p-2.5 md:p-3 bg-saku-dark text-white rounded-lg md:rounded-xl hover:bg-blue-900 transition transform hover:scale-105 shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-paper-plane text-xs md:text-sm"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="text-center mt-2 md:mt-3">
+                <p class="text-[9px] md:text-[10px] text-gray-400">SAKU AI dapat membuat kesalahan. Mohon verifikasi informasi penting.</p>
+            </div>
+        </div>
+        <div id="rename-modal" class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true">
+            <div class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeRenameModal()"></div>
+            <div class="flex min-h-full items-center justify-center p-4 text-center">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-[90%] sm:max-w-sm p-5 md:p-6">
+                    <div class="flex flex-col items-center text-center">
+                        <div class="mx-auto flex h-12 w-12 md:h-14 md:w-14 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 mb-3 md:mb-4">
+                            <i class="fa-solid fa-pen text-xl md:text-2xl text-saku-dark"></i>
+                        </div>
+                        <h3 class="text-base md:text-lg font-bold leading-6 text-gray-900">Ganti Nama</h3>
+                        <div class="mt-3 w-full">
+                            <input type="text" id="rename-input" 
+                                class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-saku-dark/30 focus:border-saku-dark transition"
+                                placeholder="Masukkan nama baru..."
+                                onkeypress="if(event.key === 'Enter') confirmRenameSession()">
+                        </div>
+                    </div>
+                    <div class="mt-5 md:mt-6 flex gap-2 md:gap-3">
+                        <button type="button" onclick="closeRenameModal()" 
+                            class="flex-1 inline-flex justify-center rounded-xl border border-gray-300 bg-white px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none transition">
+                            Batal
+                        </button>
+                        <button type="button" onclick="confirmRenameSession()" 
+                            class="flex-1 inline-flex justify-center rounded-xl bg-saku-dark px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-white shadow-sm hover:bg-blue-900 focus:outline-none transition">
+                            Simpan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script>
+        window.currentSessionId = null;
+        let searchTimeout = null;
+        const messagesList = document.getElementById('messages-list');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const userInput = document.getElementById('userInput');
+        const guestAlert = document.getElementById('guest-limit-alert');
+        const sidebar = document.getElementById('main-sidebar');
+        const overlay = document.getElementById('mobile-overlay');
+        function checkGuestLimitUI() {
+            const count = parseInt(localStorage.getItem('guestMsgCount') || '0');
+            const userJSON = localStorage.getItem('saku_user_profile');
+            const isMember = userJSON !== null;
+            if (!isMember && count >= 3) {
+                showGuestLimitAlert();
+                return false;
+            }
+            return true;
+        }
+        function incrementGuestLimit() {
+            const userJSON = localStorage.getItem('saku_user_profile');
+            if (!userJSON) {
+                let count = parseInt(localStorage.getItem('guestMsgCount') || '0');
+                count++;
+                localStorage.setItem('guestMsgCount', count);
+                if (count >= 3) showGuestLimitAlert();
+            }
+        }
+        function showGuestLimitAlert() {
+            guestAlert.classList.remove('hidden');
+            userInput.disabled = true;
+            userInput.placeholder = "Batas chat tercapai. Silakan login.";
+            document.getElementById('sendBtn').disabled = true;
+        }
+        function toggleSidebar() {
+            const isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                if (sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.remove('-translate-x-full');
+                    overlay.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            } else {
+                const isVisible = sidebar.classList.contains('md:w-72');
+                if (isVisible) {
+                    sidebar.classList.remove('md:w-72');
+                    sidebar.classList.add('md:w-0');
+                    document.getElementById('sidebar-content').style.display = 'none';
+                    document.getElementById('sidebar-footer').style.display = 'none';
+                    sidebar.style.borderRight = 'none';
+                } else {
+                    sidebar.classList.remove('md:w-0');
+                    sidebar.classList.add('md:w-72');
+                    setTimeout(() => {
+                        document.getElementById('sidebar-content').style.display = 'flex';
+                        document.getElementById('sidebar-footer').style.display = 'block';
+                        sidebar.style.borderRight = '1px solid rgba(255,255,255,0.05)';
+                    }, 50);
+                }
+            }
+        }
+        window.filterSidebar = function(query) {
+            const filter = query.toLowerCase();
+            const list = document.getElementById('session-list');
+            const items = list.getElementsByClassName('session-item');
+            let foundCount = 0;
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const span = item.querySelector('span'); 
+                
+                if (span) {
+                    const txtValue = span.textContent || span.innerText;
+                    if (txtValue.toLowerCase().indexOf(filter) > -1) {
+                        item.style.display = "flex";
+                        foundCount++;
+                    } else {
+                        item.style.display = "none";
+                    }
+                }
+            }
+            let noMsg = document.getElementById('no-search-msg');
+            if (foundCount === 0 && query.length > 0) {
+                if (!noMsg) {
+                    noMsg = document.createElement('div');
+                    noMsg.id = 'no-search-msg';
+                    noMsg.className = 'text-xs text-gray-500 text-center mt-4';
+                    noMsg.innerText = 'Tidak ditemukan.';
+                    list.appendChild(noMsg);
+                }
+            } else {
+                if (noMsg) noMsg.remove();
+            }
+        }
+        function renderSessionList(sessions) {
+            const list = document.getElementById('session-list');
+            list.innerHTML = '';
+            
+            if(!sessions || sessions.length === 0) { 
+                list.innerHTML = '<div class="text-xs text-gray-500 px-4 text-center mt-4">Belum ada riwayat.</div>'; 
+                return; 
+            }
+            
+            sessions.forEach(session => {
+                const item = document.createElement('div');
+                item.className = 'session-item relative group text-gray-300 hover:bg-white/10 px-2.5 md:px-3 py-2.5 md:py-3 rounded-lg flex justify-between items-center cursor-pointer transition mx-1 mb-1';
+                item.dataset.id = session.session_id;
+                
+                item.innerHTML = `
+                    <div class="flex items-center gap-2 md:gap-3 overflow-hidden">
+                        <i class="fa-regular fa-message text-[10px] md:text-xs opacity-70"></i>
+                        <span class="text-xs md:text-sm truncate w-28 md:w-32" id="title-${session.session_id}">
+                            ${session.title || 'Chat Baru'}
+                        </span>
+                    </div>
+                    <div class="relative ml-1">
+                        <button class="menu-btn text-gray-400 opacity-0 group-hover:opacity-100 hover:text-white transition px-1.5 md:px-2 py-1 rounded hover:bg-gray-700" 
+                                onclick="event.stopPropagation(); toggleMenu('${session.session_id}')">
+                            <i class="fa-solid fa-ellipsis text-sm"></i>
+                        </button>
+                        <div id="menu-${session.session_id}" class="menu-dropdown">
+                            <button onclick="event.stopPropagation(); shareSession('${session.session_id}')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Bagikan</button>
+                            <button onclick="event.stopPropagation(); renameSession('${session.session_id}')"><i class="fa-solid fa-pen text-gray-500"></i> Ganti Nama</button>
+                            <button onclick="event.stopPropagation(); deleteSession('${session.session_id}')" class="text-red-500 hover:text-red-600"><i class="fa-solid fa-trash text-red-500"></i> Hapus</button>
+                        </div>
+                    </div>
+                `;
+                
+                item.addEventListener('click', (e) => {
+                    if (!e.target.closest('.menu-btn') && !e.target.closest('.menu-dropdown')) {
+                        loadSession(session.session_id);
+                    }
+                });
+                list.appendChild(item);
+            });
+        }
+        window.loadSidebarSessions = async (uid) => {
+            try {
+                const res = await fetch(`/sessions/${uid}`);
+                const data = await res.json();
+                renderSessionList(data.sessions, false);
+            } catch (e) { console.log("Error loading sessions"); }
+        }
+        async function loadSession(sessionId) {
+            window.currentSessionId = sessionId;
+            
+            document.querySelectorAll('.session-item').forEach(el => {
+                if (el.dataset.id === sessionId) { 
+                    el.classList.add('bg-white/10', 'text-white'); 
+                    el.classList.remove('text-gray-300'); 
+                } else { 
+                    el.classList.remove('bg-white/10', 'text-white'); 
+                    el.classList.add('text-gray-300'); 
+                }
+            });
+            try {
+                messagesList.innerHTML = '<div class="flex justify-center mt-10"><i class="fa-solid fa-circle-notch fa-spin text-gray-400"></i></div>';
+                welcomeScreen.classList.add('hidden');
+                
+                const res = await fetch(`/session/${sessionId}/messages`);
+                const data = await res.json();
+                messagesList.innerHTML = ''; 
+                
+                data.messages.forEach(msg => {
+                    appendMessage(msg.user_query, true);
+                    const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
+                    appendMessage(msg.bot_response, false, { 
+                        intent: msg.intent, 
+                        similarity: meta?.similarity, 
+                        source: meta?.source,
+                        response_time_ms: meta?.response_time_ms
+                    });
+                });
+                
+                if(window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+                scrollToBottom();
+            } catch (e) { console.error(e); }
+        }
+        window.toggleMenu = function(id) { 
+            document.querySelectorAll('.menu-dropdown').forEach(el => { 
+                if (el.id !== `menu-${id}`) el.classList.remove('show'); 
+            }); 
+            const menu = document.getElementById(`menu-${id}`);
+            if (menu) menu.classList.toggle('show');
+        }
+        window.onclick = function(event) { 
+            if (!event.target.closest('.menu-btn') && !event.target.closest('.menu-dropdown')) {
+                document.querySelectorAll('.menu-dropdown').forEach(el => el.classList.remove('show')); 
+            }
+        }
+        let sessionToRenameId = null;
+        window.renameSession = function(id) {
+            document.querySelectorAll('.menu-dropdown').forEach(el => el.classList.remove('show'));
+            sessionToRenameId = id;
+            const currentTitle = document.getElementById(`title-${id}`).innerText.trim();
+            const input = document.getElementById('rename-input');
+            input.value = currentTitle;
+            document.getElementById('rename-modal').classList.remove('hidden');
+            setTimeout(() => { input.focus(); input.select(); }, 100);
+        }
+        window.closeRenameModal = function() {
+            document.getElementById('rename-modal').classList.add('hidden');
+            sessionToRenameId = null;
+        }
+        window.confirmRenameSession = async function() {
+            if (!sessionToRenameId) return;
+            const newTitle = document.getElementById('rename-input').value.trim();
+            if (!newTitle) return;
+            const btnSimpan = document.querySelector('#rename-modal button.bg-saku-dark');
+            btnSimpan.textContent = "Menyimpan...";
+            btnSimpan.disabled = true;
+            try {
+                const response = await fetch(`/session/${sessionToRenameId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: newTitle })
+                });
+                if (response.ok) {
+                    const userJSON = localStorage.getItem('saku_user_profile');
+                    if (userJSON) window.loadSidebarSessions(JSON.parse(userJSON).uid);
+                }
+            } catch (error) { alert("Gagal mengubah nama."); }
+            finally {
+                closeRenameModal();
+                btnSimpan.textContent = "Simpan";
+                btnSimpan.disabled = false;
+            }
+        }
+        let sessionToDeleteId = null;
+        window.deleteSession = function(id) {
+            document.querySelectorAll('.menu-dropdown').forEach(el => el.classList.remove('show'));
+            sessionToDeleteId = id;
+            const titleElement = document.getElementById(`title-${id}`);
+            const chatName = titleElement ? titleElement.innerText : 'Percakapan ini';
+            document.getElementById('delete-target-name').textContent = `"${chatName}"`;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+        window.closeDeleteModal = function() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            sessionToDeleteId = null;
+        }
+        window.confirmDeleteSession = async function() {
+            if (!sessionToDeleteId) return;
+            const id = sessionToDeleteId;
+            const btnHapus = document.querySelector('#delete-modal button.bg-red-600');
+            const originalText = btnHapus.textContent;
+            btnHapus.textContent = "Menghapus...";
+            btnHapus.disabled = true;
+            try {
+                const res = await fetch(`/session/${id}`, { method: 'DELETE' });
+                if (res.ok) { 
+                    if (window.currentSessionId === id) startNewChat(); 
+                    const userJSON = localStorage.getItem('saku_user_profile');
+                    if(userJSON) window.loadSidebarSessions(JSON.parse(userJSON).uid);
+                }
+            } catch (error) { 
+                alert("Gagal menghapus."); 
+            } finally {
+                closeDeleteModal();
+                btnHapus.textContent = originalText;
+                btnHapus.disabled = false;
+            }
+        }
+        window.shareSession = function(id) {
+            document.querySelectorAll('.menu-dropdown').forEach(el => el.classList.remove('show'));
+            if (!id && window.currentSessionId) id = window.currentSessionId;
+            if (!id) return alert("Belum ada chat untuk dibagikan.");
+            const url = `${window.location.origin}/chat?session=${id}`;
+            const input = document.getElementById('share-link-input');
+            input.value = url;
+            document.getElementById('share-modal').classList.remove('hidden');
+            const btn = document.getElementById('btn-copy-share');
+            btn.innerHTML = '<i class="fa-regular fa-copy"></i> Salin';
+            btn.className = "bg-saku-dark text-white rounded-lg px-3 md:px-4 py-2 text-xs md:text-sm font-medium hover:bg-blue-900 transition flex items-center gap-2 whitespace-nowrap shadow-sm";
+        }
+        window.closeShareModal = function() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+        window.copyShareLink = async function() {
+            const input = document.getElementById('share-link-input');
+            const btn = document.getElementById('btn-copy-share');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                await navigator.clipboard.writeText(input.value);
+                triggerSuccessEffect(btn);
+            } catch (err) {
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        triggerSuccessEffect(btn);
+                    } else {
+                        throw new Error("Metode fallback gagal");
+                    }
+                } catch (e) {
+                    alert("Browser memblokir akses copy otomatis. Silakan salin link secara manual.");
+                }
+            }
+        }
+        function triggerSuccessEffect(btn) {
+            const originalHtml = '<i class="fa-regular fa-copy"></i> Salin';
+            const originalClass = "bg-saku-dark text-white rounded-lg px-3 md:px-4 py-2 text-xs md:text-sm font-medium hover:bg-blue-900 transition flex items-center gap-2 whitespace-nowrap shadow-sm";
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin!';
+            btn.className = "bg-green-600 text-white rounded-lg px-3 md:px-4 py-2 text-xs md:text-sm font-medium hover:bg-green-700 transition flex items-center gap-2 whitespace-nowrap shadow-sm";
+            setTimeout(() => {
+                btn.innerHTML = originalHtml;
+                btn.className = originalClass;
+            }, 2000);
+        }
+        function sendQuickMessage(text) { userInput.value = text; sendMessage(); }
+        
+        function startNewChat() { 
+            window.currentSessionId = null; 
+            messagesList.innerHTML = ''; 
+            welcomeScreen.classList.remove('hidden'); 
+            document.querySelectorAll('.session-item').forEach(el => el.classList.remove('bg-white/10', 'text-white')); 
+            window.history.pushState({}, document.title, "/chat");
+            if(window.innerWidth < 768) toggleSidebar();
+        }
+        function scrollToBottom() {
+            const container = document.getElementById('chatContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+        function speakText(btn) {
+            const text = btn.getAttribute('data-text');
+            if (!text) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            utterance.rate = 1;
+            const icon = btn.querySelector('i');
+            icon.classList.remove('text-gray-400');
+            icon.classList.add('text-saku-dark', 'animate-pulse');
+            utterance.onend = () => {
+                icon.classList.remove('text-saku-dark', 'animate-pulse');
+                icon.classList.add('text-gray-400');
+            };
+            window.speechSynthesis.speak(utterance);
+        }
+        function appendMessage(text, isUser, metadata = {}) {
+            const welcome = document.getElementById('welcome-screen');
+            const msgList = document.getElementById('messages-list');
+            if (welcome) welcome.classList.add('hidden');
+            if (msgList) msgList.classList.remove('hidden');
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex w-full ${isUser ? 'justify-end' : 'justify-start'}`;
+            const contentHTML = isUser ? text : marked.parse(text); 
+            
+            let html = '';
+            if (isUser) {
+                html = `<div class="bg-blue-100 text-gray-800 px-4 md:px-5 py-2.5 md:py-3 rounded-2xl rounded-br-none max-w-[90%] md:max-w-[70%] shadow-sm text-sm md:text-base leading-relaxed break-words">${contentHTML}</div>`;
+            } else {
+                let badgesHtml = '';
+                // JIKA BUKAN DARI DEFAULT (FALLBACK), MAKA TAMPILKAN LABEL
+                if (metadata && metadata.source !== 'default') {
+                    if (metadata.intent && metadata.intent !== '-' && metadata.intent !== 'Unknown') {
+                        badgesHtml += `<span class="bg-badge-gold text-badge-text text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 md:py-1 rounded-md font-semibold uppercase tracking-wide shadow-sm">${metadata.intent}</span>`;
+                    }
+                    if (metadata.similarity) {
+                        const percent = Math.round(metadata.similarity * 100);
+                        badgesHtml += `<span class="bg-badge-gold text-badge-text text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 md:py-1 rounded-md font-semibold shadow-sm">${percent}%</span>`;
+                    }
+                    if (metadata.source) {
+                        badgesHtml += `<span class="bg-badge-gold text-badge-text text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 md:py-1 rounded-md font-semibold capitalize shadow-sm">${metadata.source}</span>`;
+                    }
+                    if (metadata.response_time_ms) {
+                        badgesHtml += `<span class="bg-green-100 text-green-700 text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 md:py-1 rounded-md font-semibold shadow-sm"><i class="fa-solid fa-clock text-[7px] md:text-[8px]"></i> ${metadata.response_time_ms}ms</span>`;
+                    }
+                }
+                const footerHtml = `
+                    <div class="flex justify-between items-end mt-2 md:mt-3 pt-2 border-t border-gray-100">
+                        <div class="flex flex-wrap gap-1 md:gap-2">
+                            ${badgesHtml}
+                        </div>
+                        <button onclick="speakText(this)" data-text="${text.replace(/"/g, '&quot;')}" class="text-gray-400 hover:text-saku-dark transition p-1" title="Bacakan">
+                            <i class="fa-solid fa-volume-high text-xs md:text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                html = `
+                    <div class="flex gap-2 md:gap-4 max-w-[95%] md:max-w-[85%]">
+                        <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-saku-dark flex items-center justify-center flex-shrink-0 mt-1 shadow-md">
+                            <i class="fa-solid fa-robot text-white text-xs md:text-sm"></i>
+                        </div>
+                        <div class="bg-white text-gray-800 px-3 py-3 md:px-5 md:py-4 rounded-xl rounded-tl-none shadow-md border border-gray-100 w-full">
+                            <div class="prose prose-sm max-w-none text-gray-700 leading-relaxed">
+                                ${contentHTML}
+                            </div>
+                            ${footerHtml} 
+                        </div>
+                    </div>
+                `;
+            }
+            
+            wrapper.innerHTML = html;
+            document.getElementById('messages-list').appendChild(wrapper);
+            scrollToBottom();
+        }
+        async function sendMessage() {
+            if (!checkGuestLimitUI()) return;
+            const text = userInput.value.trim();
+            if (!text) return;
+            
+            userInput.value = '';
+            userInput.disabled = true;
+            document.getElementById('sendBtn').disabled = true;
+            appendMessage(text, true);
+            const loadingId = 'loading-' + Date.now();
+            const loadingDiv = document.createElement('div'); 
+            loadingDiv.id = loadingId;
+            loadingDiv.className = 'flex justify-start w-full'; 
+            loadingDiv.innerHTML = `<div class="flex gap-2 md:gap-4 max-w-[85%]"><div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-saku-dark flex items-center justify-center mt-1"><i class="fa-solid fa-robot text-white text-xs md:text-sm"></i></div><div class="bg-white px-4 md:px-5 py-3 md:py-4 rounded-xl rounded-tl-none shadow-sm flex items-center gap-2"><div class="w-2 h-2 bg-saku-dark rounded-full animate-bounce"></div><div class="w-2 h-2 bg-saku-dark rounded-full animate-bounce" style="animation-delay: 0.1s"></div><div class="w-2 h-2 bg-saku-dark rounded-full animate-bounce" style="animation-delay: 0.2s"></div></div></div>`; 
+            messagesList.appendChild(loadingDiv);
+            scrollToBottom();
+            const userJSON = localStorage.getItem('saku_user_profile');
+            let uid = null;
+            let is_anonymous = true;
+            if (userJSON) {
+                const user = JSON.parse(userJSON);
+                uid = user.uid;
+                is_anonymous = false;
+            } else {
+                incrementGuestLimit();
+            }
+            try {
+                const response = await fetch('/chat', { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({ 
+                        text: text, user_id: uid, 
+                        session_id: window.currentSessionId, 
+                        is_anonymous: is_anonymous
+                    }) 
+                });
+                
+                if (response.status === 403) {
+                    document.getElementById(loadingId).remove();
+                    showGuestLimitAlert();
+                    return;
+                }
+                const data = await response.json();
+                document.getElementById(loadingId).remove();
+                
+                let finalAnswer = data.best_answer;
+                
+                // GABUNGKAN SAPAAN KE JAWABAN JIKA SESI BARU
+                if (data.new_session && userJSON) {
+                    const userName = JSON.parse(userJSON).name || 'Petambak';
+                    finalAnswer = `**Halo ${userName}! Senang bisa membantu.**\n\n` + finalAnswer;
+                }
+                
+                appendMessage(finalAnswer, false, { intent: data.intent, similarity: data.similarity, source: data.source, response_time_ms: data.response_time_ms });
+                
+                if (!is_anonymous) {
+                    if (data.new_session) {
+                        window.currentSessionId = data.session_id;
+                        await window.loadSidebarSessions(uid);
+                    } else if (!window.currentSessionId && data.session_id) {
+                         window.currentSessionId = data.session_id;
+                    }
+                }
+            } catch (e) {
+                document.getElementById(loadingId)?.remove();
+                appendMessage("Maaf, terjadi kesalahan koneksi.", false);
+            } finally {
+                if (checkGuestLimitUI()) {
+                     userInput.disabled = false;
+                     userInput.focus();
+                     document.getElementById('sendBtn').disabled = false;
+                }
+            }
+        }
+    </script>
+    
+    <img src="" onerror="/* Prevent error if link not exist */" style="display:none;">
+    
+    <!-- DELETE MODAL -->
+    <div id="delete-modal" class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeDeleteModal()"></div>
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-[90%] sm:max-w-sm p-5 md:p-6">
+                <div class="flex flex-col items-center text-center">
+                    <div class="mx-auto flex h-12 w-12 md:h-14 md:w-14 flex-shrink-0 items-center justify-center rounded-full bg-red-100 mb-3 md:mb-4">
+                        <i class="fa-solid fa-triangle-exclamation text-xl md:text-2xl text-red-600"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-bold leading-6 text-gray-900" id="modal-title">Hapus obrolan?</h3>
+                    <div class="mt-2">
+                        <p class="text-xs md:text-sm text-gray-500">
+                            Anda yakin menghapus <span id="delete-target-name" class="font-bold text-gray-800">"Nama Chat"</span>? Tindakan ini tidak dapat dibatalkan.
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-5 md:mt-6 flex gap-2 md:gap-3">
+                    <button type="button" onclick="closeDeleteModal()" 
+                        class="flex-1 inline-flex justify-center rounded-xl border border-gray-300 bg-white px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none transition">
+                        Batal
+                    </button>
+                    <button type="button" onclick="confirmDeleteSession()" 
+                        class="flex-1 inline-flex justify-center rounded-xl bg-red-600 px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 focus:outline-none transition">
+                        Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- SHARE MODAL -->
+    <div id="share-modal" class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeShareModal()"></div>
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-[95%] sm:max-w-md p-5 md:p-6">
+                <div class="flex justify-between items-center mb-3 md:mb-4">
+                    <h3 class="text-base md:text-lg font-bold text-gray-900 flex items-center gap-2">
+                         Bagikan Percakapan
+                    </h3>
+                    <button onclick="closeShareModal()" class="text-gray-400 hover:text-gray-600 transition">
+                        <i class="fa-solid fa-xmark text-lg md:text-xl"></i>
+                    </button>
+                </div>
+                <p class="text-xs md:text-sm text-gray-500 mb-3 md:mb-4">
+                    Salin link di bawah ini untuk membagikan riwayat percakapan ini kepada orang lain.
+                </p>
+                <div class="flex gap-2 items-center bg-gray-50 p-2 rounded-xl border border-gray-200">
+                    <input type="text" id="share-link-input" readonly 
+                        class="w-full bg-transparent text-gray-600 text-xs md:text-sm focus:outline-none px-2 truncate">
+                    <button onclick="copyShareLink()" id="btn-copy-share"
+                        class="bg-saku-dark text-white rounded-lg px-3 md:px-4 py-2 text-xs md:text-sm font-medium hover:bg-blue-900 transition flex items-center gap-2 whitespace-nowrap shadow-sm">
+                        <i class="fa-regular fa-copy"></i> Salin
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- LOGOUT MODAL -->
+    <div id="logout-modal" class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeLogoutModal()"></div>
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-[90%] sm:max-w-sm p-5 md:p-6">
+                <div class="flex flex-col items-center text-center">
+                    <div class="mx-auto flex h-12 w-12 md:h-14 md:w-14 flex-shrink-0 items-center justify-center rounded-full bg-red-100 mb-3 md:mb-4">
+                        <i class="fa-solid fa-arrow-right-from-bracket text-xl md:text-2xl text-red-600"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-bold leading-6 text-gray-900">Keluar Akun?</h3>
+                    <div class="mt-2">
+                        <p class="text-xs md:text-sm text-gray-500">
+                            Apakah Anda yakin ingin keluar dari aplikasi SAKU?
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-5 md:mt-6 flex gap-2 md:gap-3">
+                    <button type="button" onclick="closeLogoutModal()" 
+                        class="flex-1 inline-flex justify-center rounded-xl border border-gray-300 bg-white px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none transition">
+                        Batal
+                    </button>
+                    <button type="button" onclick="executeLogout()" 
+                        class="flex-1 inline-flex justify-center rounded-xl bg-red-600 px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 focus:outline-none transition">
+                        Ya, Keluar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

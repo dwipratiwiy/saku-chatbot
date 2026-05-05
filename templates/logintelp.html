@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Masuk Akun - SAKU</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        poppins: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        'saku-blue': '#11366A',
+                        'saku-border': '#898989',
+                        'saku-grad-end': '#B8C5DA',
+                        'saku-dark': '#1F3A5F',
+                    },
+                    borderRadius: {
+                        '5xl': '3.125rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi untuk card */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        /* Background pattern */
+        .bg-pattern {
+            background-image:
+                radial-gradient(circle at 20% 50%, rgba(17, 54, 106, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(17, 54, 106, 0.05) 0%, transparent 50%);
+        }
+    </style>
+</head>
+<body class="font-poppins bg-white">
+    <div class="relative min-h-screen w-full flex overflow-hidden">
+        <!-- Background Image -->
+        <div class="absolute inset-0 bg-cover bg-center"
+            style="background-image: url('/static/images/background.png');"></div>
+        <div class="absolute inset-0 bg-white/30 backdrop-blur-sm"></div>
+        <!-- LEFT SIDE - Desktop Only -->
+        <div class="w-1/2 hidden lg:flex flex-col justify-center items-center text-center p-8 z-10 relative">
+            <div class="absolute top-8 md:top-12 left-8 md:left-12 flex items-center space-x-2">
+                <img src="/static/images/logo1.png" alt="SAKU Shrimp" class="w-12 md:w-[60px]">
+                <h1 class="text-xl md:text-2xl font-bold text-saku-blue tracking-widest">SAKU</h1>
+            </div>
+            <div class="w-full max-w-[300px] md:max-w-[400px] h-auto mb-6">
+                <img src="/static/images/logo1.png" class="w-48 md:w-64 mx-auto opacity-80">
+            </div>
+            <div>
+                <h2 class="text-saku-blue text-2xl md:text-[35px] font-semibold leading-tight">SENTRA AKUAKULTUR</h2>
+                <p class="text-saku-blue text-base md:text-[20px] font-medium mt-2 leading-tight">Teknisi AI Pribadi
+                    Anda untuk Panen Pasti</p>
+            </div>
+        </div>
+        <!-- RIGHT SIDE - Login Form (Responsive) -->
+        <div class="w-full lg:w-1/2 flex justify-center items-center z-10 p-4 md:p-8">
+            <div
+                class="w-full max-w-[95%] sm:max-w-md lg:max-w-[606px] h-auto bg-white/80 backdrop-blur-md border-2 border-saku-border/30 rounded-2xl md:rounded-3xl p-6 md:p-12 flex flex-col items-center shadow-2xl animate-slide-up">
+                <!-- Mobile Logo (Only visible on mobile) -->
+                <div class="lg:hidden flex items-center gap-2 mb-6">
+                    <img src="/static/images/logo1.png" alt="SAKU" class="w-12 h-12">
+                    <div class="flex flex-col">
+                        <h1 class="text-saku-blue text-xl font-bold tracking-wider">SAKU</h1>
+                        <p class="text-[10px] text-saku-blue opacity-80">Sentra Akuakultur</p>
+                    </div>
+                </div>
+                <h1 class="text-saku-blue text-2xl md:text-[40px] font-semibold leading-tight">Masuk</h1>
+                <hr class="w-full max-w-[550px] border-t-2 border-[#383A57]/20 my-4 md:my-6">
+                <form id="login-form" class="w-full max-w-[509px] space-y-4 md:space-y-5">
+                    <!-- Phone Number Input -->
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-saku-blue/50">
+                            <i class="fa-solid fa-phone text-base md:text-lg"></i>
+                        </div>
+                        <input type="tel" name="phone_number" placeholder="Nomor Telepon (08123456789)" required
+                            class="w-full h-12 md:h-16 bg-white/50 border border-saku-blue rounded-xl md:rounded-2xl pl-12 md:pl-14 pr-4 md:pr-5 text-sm md:text-lg placeholder:text-saku-blue/50 focus:outline-none focus:ring-2 focus:ring-saku-blue transition">
+                    </div>
+                    <!-- Password Input -->
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-saku-blue/50">
+                            <i class="fa-solid fa-lock text-base md:text-lg"></i>
+                        </div>
+                        <input type="password" name="password" id="password-input" placeholder="Password" required
+                            class="w-full h-12 md:h-16 bg-white/50 border border-saku-blue rounded-xl md:rounded-2xl pl-12 md:pl-14 pr-12 md:pr-14 text-sm md:text-lg placeholder:text-saku-blue/50 focus:outline-none focus:ring-2 focus:ring-saku-blue transition">
+                        <button type="button" onclick="togglePassword()"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-saku-blue/50 hover:text-saku-blue transition">
+                            <i class="fa-solid fa-eye text-base md:text-lg" id="eye-icon"></i>
+                        </button>
+                    </div>
+                    <!-- Submit Button -->
+                    <button type="submit"
+                        class="flex items-center justify-center w-full h-12 md:h-[68px] bg-gradient-to-r from-saku-blue to-saku-grad-end text-white rounded-xl md:rounded-2xl text-base md:text-[25px] font-medium !mt-8 md:!mt-12 transition hover:shadow-lg hover:scale-[1.01] active:scale-95">
+                        <span id="btn-text">MASUK</span>
+                        <i class="fa-solid fa-circle-notch fa-spin ml-2 hidden" id="loading-icon"></i>
+                    </button>
+                </form>
+                <!-- Error Message -->
+                <p id="error-message"
+                    class="text-red-600 mt-3 md:mt-4 font-semibold text-center text-xs md:text-base min-h-[16px] md:min-h-[20px]">
+                </p>
+                <!-- Back Link -->
+                <div class="mt-4 md:mt-6 text-center">
+                    <a href="/login"
+                        class="text-saku-blue text-sm md:text-base font-medium hover:underline transition inline-flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                        Kembali ke Pilihan Login
+                    </a>
+                </div>
+                <!-- Register Link -->
+                <div class="mt-4 md:mt-6 pt-4 md:pt-6 border-t border-gray-300 w-full text-center">
+                    <p class="text-xs md:text-sm text-gray-600">
+                        Belum punya akun?
+                        <a href="/register" class="text-saku-blue font-bold hover:underline transition">
+                            Daftar Sekarang
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const errorMessageElement = document.getElementById('error-message');
+        const btnText = document.getElementById('btn-text');
+        const loadingIcon = document.getElementById('loading-icon');
+        // Toggle password visibility
+        function togglePassword() {
+            const passwordInput = document.getElementById('password-input');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+        loginForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            // Show loading state
+            btnText.textContent = 'Memproses...';
+            loadingIcon.classList.remove('hidden');
+            errorMessageElement.textContent = '';
+            loginForm.querySelector('button[type="submit"]').disabled = true;
+            const formData = new FormData(loginForm);
+            const backendUrl = '/login-telp';
+            try {
+                const response = await fetch(backendUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (result.success) {
+                    // ============================================================
+                    // PERBAIKAN UTAMA: SIMPAN STATUS USER KE LOCALSTORAGE
+                    // ============================================================
+                    localStorage.setItem('saku_user_profile', JSON.stringify(result.user));
+                    localStorage.removeItem('guestMsgCount');
+                    // Show success message
+                    errorMessageElement.classList.remove('text-red-600');
+                    errorMessageElement.classList.add('text-green-600');
+                    errorMessageElement.textContent = '✓ Login berhasil! Mengalihkan...';
+                    // Redirect ke halaman CHAT utama
+                    setTimeout(() => {
+                        window.location.href = '/chat';
+                    }, 1000);
+                } else {
+                    // Show error
+                    errorMessageElement.classList.remove('text-green-600');
+                    errorMessageElement.classList.add('text-red-600');
+                    errorMessageElement.textContent = result.message || 'Login gagal. Periksa nomor telepon dan password Anda.';
+                    // Reset button
+                    btnText.textContent = 'MASUK';
+                    loadingIcon.classList.add('hidden');
+                    loginForm.querySelector('button[type="submit"]').disabled = false;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                errorMessageElement.classList.remove('text-green-600');
+                errorMessageElement.classList.add('text-red-600');
+                errorMessageElement.textContent = 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
+                // Reset button
+                btnText.textContent = 'MASUK';
+                loadingIcon.classList.add('hidden');
+                loginForm.querySelector('button[type="submit"]').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

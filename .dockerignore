@@ -1,0 +1,44 @@
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.env/
+
+# Git
+.git/
+.gitignore
+
+# Jupyter
+*.ipynb
+.ipynb_checkpoints/
+
+# DB & data
+*.db
+*.sqlite
+*.csv
+*.json
+*.parquet
+
+# Large data folders (hindari masuk ke Docker image)
+data/
+dataset/
+datasets/
+models/
+embeddings/
+uploads/
+static/uploads/
+media/
+logs/
+tmp/
+
+# OS / IDE files
+.DS_Store
+.vscode/
+.idea/
+
+# Others
+*.log
