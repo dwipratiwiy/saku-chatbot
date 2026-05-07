@@ -692,22 +692,37 @@
             const container = document.getElementById('chatContainer');
             container.scrollTop = container.scrollHeight;
         }
+
         function speakText(btn) {
             const text = btn.getAttribute('data-text');
             if (!text) return;
+            
             window.speechSynthesis.cancel();
+            
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'id-ID';
-            utterance.rate = 1;
+            
+            // DETEKSI PERANGKAT: Jika dibuka dari HP (Android/iOS), perlambat kecepatannya
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            if (isMobile) {
+                utterance.rate = 0.75; // Kecepatan untuk HP (Bisa Anda sesuaikan antara 0.6 - 0.8)
+            } else {
+                utterance.rate = 1.0;  // Kecepatan normal untuk Laptop/PC
+            }
+
             const icon = btn.querySelector('i');
             icon.classList.remove('text-gray-400');
             icon.classList.add('text-saku-dark', 'animate-pulse');
+            
             utterance.onend = () => {
                 icon.classList.remove('text-saku-dark', 'animate-pulse');
                 icon.classList.add('text-gray-400');
-            };
+        };
+            
             window.speechSynthesis.speak(utterance);
         }
+
         function appendMessage(text, isUser, metadata = {}) {
             const welcome = document.getElementById('welcome-screen');
             const msgList = document.getElementById('messages-list');

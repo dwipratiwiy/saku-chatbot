@@ -366,7 +366,7 @@ async def chat_endpoint(payload: ChatRequest, request: Request):
             else:
                 bn = np.zeros_like(cos_scores)
                 
-            hybrid = (0.9 * cos_scores) + (0.1 * bn)
+            hybrid = (0.8 * cos_scores) + (0.2 * bn)
             best_idx = int(np.argmax(hybrid))
             answer = META.iloc[best_idx]["Jawaban"]
             similarity = float(hybrid[best_idx])
@@ -589,6 +589,7 @@ def startup_event():
         logger.info(f"BM25 initialized with {len(META)} documents. Server Ready!")
     except Exception as e:
         logger.error(f"Startup Failed: {e}")
+        
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
