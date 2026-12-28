@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/screenshots/overview.png" width="180" alt="SAKU logo">
-</p>
+
 
 <h1 align="center">SAKU · Sentra Akuakultur</h1>
 
@@ -11,10 +9,26 @@
 </p>
 
 <p align="center">
-  <strong>Python</strong> · FastAPI · PostgreSQL · pgvector · Docker · IndoBERT · SBERT · BM25
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat&amp;logo=python&amp;logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat&amp;logo=fastapi&amp;logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&amp;logo=postgresql&amp;logoColor=white">
+  <img alt="pgvector" src="https://img.shields.io/badge/pgvector-324B68?style=flat&amp;logo=postgresql&amp;logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-1675CE?style=flat&amp;logo=docker&amp;logoColor=white">
+  <img alt="IndoBERT" src="https://img.shields.io/badge/IndoBERT-7549A8?style=flat">
+  <img alt="SBERT" src="https://img.shields.io/badge/SBERT-9A427C?style=flat">
+  <img alt="BM25" src="https://img.shields.io/badge/BM25-087967?style=flat">
 </p>
 
-[Workflow](#workflow) · [Evaluation](#evaluation) · [Run locally](#run-locally) · [Code guide](#code-guide)
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Workflow](#workflow)
+3. [System Design](#system-design)
+4. [Evaluation](#evaluation)
+5. [Run Locally](#run-locally)
+6. [Troubleshooting](#troubleshooting)
+7. [Code Guide](#code-guide)
+8. [Author](#author)
 
 ## Overview
 
@@ -24,33 +38,30 @@ I built SAKU for my undergraduate thesis at Halu Oleo University. I wanted to te
 
 ## Workflow
 
-The indexing script reads question–answer pairs from a CSV file, generates embeddings, and stores the records in PostgreSQL with pgvector. At startup, FastAPI loads the indexed data into memory and builds the BM25 index.
+The indexing script reads question–answer pairs from a CSV file,
+generates embeddings, and stores the records in PostgreSQL with
+pgvector. At startup, FastAPI loads the indexed data into memory
+and builds the BM25 index.
 
-```mermaid
-system-workflow TD
-    A["Question in Indonesian"] --> B["POST /chat"]
-    B --> C{"Retrieval mode"}
-    C -->|intent| D["Predict intent with IndoBERT"]
-    C -->|direct| E["Encode and tokenize the question"]
-    D --> E
-    E --> F["Semantic similarity"]
-    E --> G["BM25 keyword ranking"]
-    F --> H["Combine scores"]
-    G --> H
-    H --> I{"Score above threshold?"}
-    I -->|Yes| J["Return retrieved answer"]
-    I -->|No| K["Use fallback response"]
-```
+<p align="center">
+  <img src="./docs/diagrams/system-workflow.png"
+       alt="SAKU System Workflow"
+       width="750">
+</p>
 
-The diagram summarizes retrieval for supported questions. The default mode uses intent classification. Direct mode skips that step.
+### How It Works
 
-### Thesis diagrams and model training
+1. **Input Processing** — Receives and preprocesses user questions.
+2. **Intent Classification** — Identifies the user's intent using IndoBERT in intent mode.
+3. **Embedding Generation** — Converts questions into numerical vectors using SBERT.
+4. **Hybrid Retrieval** — Combines BM25 keyword matching and cosine similarity.
+5. **Threshold Evaluation** — Determines whether the retrieved answer is sufficiently relevant.
+6. **Response Generation** — Returns the retrieved answer or generates a fallback response.
+
+## System Design
 
 These diagrams describe the research design. The admin review workflow is shown for context and may differ from the public build.
 
-### Detailed system workflow
-
-![Detailed system workflow](docs/diagrams/system-workflow.png)
 
 ### Use case diagram
 
@@ -72,8 +83,6 @@ These diagrams describe the research design. The admin review workflow is shown 
 
 ![Model training workflow](docs/diagrams/training-workflow.png)
 
-
-
 ## Evaluation
 
 Each experiment measures a different part of SAKU. The scores below come from separate evaluations.
@@ -92,7 +101,6 @@ Each class had 50 examples. The classifier correctly labeled 285 of 300 examples
 
 ![Confusion matrix](docs/evaluation/confusion-matrix.png)
 
-
 ### Retrieval weights and threshold selection
 
 Of seven configurations, 10% BM25 and 90% cosine similarity gave the most correct answers on this set. The hybrid approach answered 17 questions correctly, compared with 15 for cosine similarity alone and 10 for BM25 alone.
@@ -103,13 +111,11 @@ The threshold experiment compared seven cutoffs from 0.78 to 0.90. At 0.84, ther
 
 ![Threshold comparison across 50 cases](docs/evaluation/threshold-evaluation.png)
 
-
 ### User acceptance testing
 
 ![User evaluation results](docs/evaluation/uat-results.png)
 
-
-## Run locally
+## Run Locally
 
 **Setup status:** A fresh clone needs a separate dataset and local configuration. The repository alone is insufficient for a full first run.
 
@@ -175,7 +181,7 @@ Stop the services with `docker compose down`. Named volumes are retained.
 - **The dataset fails validation.** Check the filename and header row against the input table above.
 - **Port conflicts.** The default host ports are 8000 for FastAPI, 5432 for PostgreSQL, and 5050 for pgAdmin.
 
-## Code guide
+## Code Guide
 
 | File | Responsibility |
 | --- | --- |
