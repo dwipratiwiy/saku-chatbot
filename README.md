@@ -1,15 +1,113 @@
-# SAKU · Sentra Akuakultur
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="180" alt="SAKU logo">
+</p>
 
-SAKU is an Indonesian-language chatbot for whiteleg shrimp farmers. Farmers can ask questions in everyday language and retrieve answers from a collection of aquaculture questions and answers.
+<h1 align="center">SAKU · Sentra Akuakultur</h1>
 
-I developed SAKU for my undergraduate thesis at Halu Oleo University. The project combines a FastAPI web application, an intent classifier, and a PostgreSQL knowledge base.
+<p align="center">An Indonesian-language chatbot for whiteleg shrimp farmers</p>
 
-## How a question becomes an answer
+<p align="center">
+  <img src="docs/screenshots/chatbot.png" width="100%" alt="SAKU chat interface showing a farmer’s question and the chatbot’s reply in Indonesian">
+</p>
 
-1. The web client sends a question to `POST /chat`.
-2. In the default `intent` mode, the classifier predicts one of six categories. The alternative `direct` mode skips intent prediction for retrieval.
-3. The retrieval code uses sentence embeddings for semantic similarity and BM25 for keyword matching. The application loads the indexed data from PostgreSQL into memory at startup.
-4. The API returns a response to the chat interface. Guests can try the chatbot with usage limits. Registered users can revisit, rename, search, and delete chat sessions.
+<p align="center">
+  <strong>Python</strong> · FastAPI · PostgreSQL · pgvector · Docker · IndoBERT · SBERT · BM25
+</p>
+
+[Workflow](#workflow) · [Evaluation](#evaluation) · [Run locally](#run-locally) · [Code guide](#code-guide)
+
+## Overview
+
+SAKU helps farmers find answers to questions about shrimp farming, from pond preparation and water quality to feeding and disease. Farmers can ask questions in everyday Indonesian, try the chatbot as guests, or sign in to revisit, search, rename, and delete conversations.
+
+I built SAKU for my undergraduate thesis at Halu Oleo University. I wanted to test whether combining **keyword matches** with **similarity in meaning** could retrieve more relevant answers than either approach alone.
+
+## Workflow
+
+The indexing script reads question–answer pairs from a CSV file, generates embeddings, and stores the records in PostgreSQL with pgvector. At startup, FastAPI loads the indexed data into memory and builds the BM25 index.
+
+```mermaid
+system-workflow TD
+    A["Question in Indonesian"] --> B["POST /chat"]
+    B --> C{"Retrieval mode"}
+    C -->|intent| D["Predict intent with IndoBERT"]
+    C -->|direct| E["Encode and tokenize the question"]
+    D --> E
+    E --> F["Semantic similarity"]
+    E --> G["BM25 keyword ranking"]
+    F --> H["Combine scores"]
+    G --> H
+    H --> I{"Score above threshold?"}
+    I -->|Yes| J["Return retrieved answer"]
+    I -->|No| K["Use fallback response"]
+```
+
+The diagram summarizes retrieval for supported questions. The default mode uses intent classification. Direct mode skips that step.
+
+### Thesis diagrams and model training
+
+These diagrams describe the research design. The admin review workflow is shown for context and may differ from the public build.
+
+### Detailed system workflow
+
+![Detailed system workflow](docs/diagrams/system-workflow.png)
+
+### Use case diagram
+
+![Use case diagram](docs/diagrams/use-case-diagram.png)
+
+### Sequence diagram
+
+![Sequence diagram](docs/diagrams/sequence-diagram.png)
+
+### Activity diagram
+
+![Activity diagram](docs/diagrams/activity-diagram.png)
+
+### Class diagram
+
+![Class diagram](docs/diagrams/class-diagram.png)
+
+### Model training workflow
+
+![Model training workflow](docs/diagrams/training-workflow.png)
+
+
+
+## Evaluation
+
+Each experiment measures a different part of SAKU. The scores below come from separate evaluations.
+
+| Experiment | Evaluation set | Result |
+| --- | --- | --- |
+| Intent classification, run 1 | 300 examples across 6 classes | 95.00% accuracy · 95.03% macro F1 |
+| Retrieval weights | 20 questions per configuration | 17 correct answers out of 20 (85%) |
+| Threshold selection | 50 cases per threshold | 91.18% F1 · 88.00% accuracy at a threshold of 0.84 |
+
+### Intent classification
+
+Each class had 50 examples. The classifier correctly labeled 285 of 300 examples. Macro precision was 95.19% and macro recall was 95.00%.
+
+![Classification report](docs/evaluation/classification-report.png)
+
+![Confusion matrix](docs/evaluation/confusion-matrix.png)
+
+
+### Retrieval weights and threshold selection
+
+Of seven configurations, 10% BM25 and 90% cosine similarity gave the most correct answers on this set. The hybrid approach answered 17 questions correctly, compared with 15 for cosine similarity alone and 10 for BM25 alone.
+
+![Accuracy for seven retrieval configurations](docs/evaluation/retrieval-weights.png)
+
+The threshold experiment compared seven cutoffs from 0.78 to 0.90. At 0.84, there were 31 true positives, 13 true negatives, 3 false positives, and 3 false negatives. This cutoff achieved the highest F1 and accuracy among the tested values.
+
+![Threshold comparison across 50 cases](docs/evaluation/threshold-evaluation.png)
+
+
+### User acceptance testing
+
+![User evaluation results](docs/evaluation/uat-results.png)
+
 
 ## Run locally
 
@@ -86,10 +184,6 @@ Stop the services with `docker compose down`. Named volumes are retained.
 | [database.py](database.py) | Database access and session storage |
 | [init.sql](init.sql) | Initial PostgreSQL schema |
 | [docker-compose.yml](docker-compose.yml) | FastAPI, PostgreSQL 16 with pgvector, and pgAdmin |
-
-## Evaluation
-
-The [retrieval evaluation](hasil_evaluasi_retrieval.png) and [precision–recall curve](grafik_precision_recall_curve.png) document retrieval experiments. Intent classification accuracy measures category prediction separately from answer retrieval.
 
 ## Author
 
